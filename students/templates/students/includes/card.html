@@ -1,0 +1,6 @@
+<article class="card" data-filter-item>
+  <p class="eyebrow">{{ student.group|upper }}</p>
+  <h2><a href="{% url 'students:detail' student.id %}">{{ student.name }}</a></h2>
+  <p class="muted">Профиль студента и список достижений</p>
+  <a class="card-link" href="{% url 'students:detail' student.id %}">Открыть профиль →</a>
+</article>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Портфолио достижений{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Портфолио</p>
+  <h1>Результаты, которыми можно гордиться</h1>
+  <p>Студенты, их достижения и результаты проверки в одном месте.</p>
+  <a class="button" href="{% url 'achievements:list' %}">Посмотреть достижения</a>
+</section>
+<section class="metrics" aria-label="Обзор">
+  <article><span>Студентов</span><strong>{{ students_count }}</strong></article>
+  <article><span>Достижений</span><strong>{{ achievements_count }}</strong></article>
+  <article><span>Категорий</span><strong>{{ categories_count }}</strong></article>
+</section>
+<div class="section-heading"><h2>Последние достижения</h2><a href="{% url 'achievements:list' %}">Все достижения →</a></div>
+<div class="cards">
+  {% for item in recent_achievements %}
+    {% include 'achievements/includes/card.html' %}
+  {% empty %}
+    <p class="empty-state">Достижений пока нет.</p>
+  {% endfor %}
+</div>
+{% endblock %}

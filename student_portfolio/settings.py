@@ -5,10 +5,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "local-student-achievements-development-key"
 DEBUG = False
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
-INSTALLED_APPS = ["homepage", "students", "achievements_web"]
+INSTALLED_APPS = [
+    "django.contrib.staticfiles", "homepage", "students", "achievements_web",
+]
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
 ROOT_URLCONF = "student_portfolio.urls"
-TEMPLATES = []
+TEMPLATES = [{
+    "BACKEND": "django.template.backends.django.DjangoTemplates",
+    "DIRS": [BASE_DIR / "templates"],
+    "APP_DIRS": True,
+    "OPTIONS": {
+        "context_processors": [
+            "django.template.context_processors.request",
+        ],
+    },
+}]
+STATIC_URL = "/static/"
 WSGI_APPLICATION = "student_portfolio.wsgi.application"
 ASGI_APPLICATION = "student_portfolio.asgi.application"
 LANGUAGE_CODE = "ru-ru"

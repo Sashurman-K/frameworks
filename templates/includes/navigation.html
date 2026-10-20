@@ -1,0 +1,5 @@
+<nav aria-label="Основная навигация">
+  <a href="{% url 'homepage:index' %}"{% if request.resolver_match.namespace == 'homepage' %} aria-current="page"{% endif %}>Главная</a>
+  <a href="{% url 'students:list' %}"{% if request.resolver_match.namespace == 'students' %} aria-current="page"{% endif %}>Студенты</a>
+  <a href="{% url 'achievements:list' %}"{% if request.resolver_match.namespace == 'achievements' %} aria-current="page"{% endif %}>Достижения</a>
+</nav>

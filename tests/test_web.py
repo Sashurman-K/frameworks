@@ -74,3 +74,37 @@ def test_empty_lists(client, tmp_path):
 def test_student_without_achievements(client, tmp_path):
     (tmp_path / "data" / "achievements.json").write_text("[]")
     assert "пока нет достижений" in client.get("/students/7/").text
+
+
+def test_shared_layout_and_assets(client):
+    response = client.get("/achievements/")
+    assert '/static/homepage/css/style.css' in response.text
+    assert '/static/homepage/js/main.js' in response.text
+    assert '/static/homepage/img/emblem.svg' in response.text
+    assert 'aria-current="page"' in response.text
+    assert 'data-filter-input' in response.text
+
+
+@pytest.mark.parametrize("status, badge", [
+    ("Подтверждено", "badge-success"),
+    ("Отклонено", "badge-danger"),
+    ("На проверке", 'class="badge"'),
+])
+def test_confirmation_states(client, tmp_path, status, badge):
+    path = tmp_path / "data" / "confirmations.json"
+    values = json.loads(path.read_text(encoding="utf-8"))
+    values[0]["status"] = status
+    path.write_text(json.dumps(values), encoding="utf-8")
+    response = client.get("/achievements/3/")
+    assert status in response.text
+    assert badge in response.text
+
+
+def test_missing_optional_data(client, tmp_path):
+    for name in ("categories", "confirmations"):
+        (tmp_path / "data" / f"{name}.json").write_text("[]")
+    response = client.get("/achievements/3/")
+    assert response.status_code == 200
+    assert "Без категории" in response.text
+    assert "Без статуса" in response.text
+    assert '<dd>0</dd>' in response.text

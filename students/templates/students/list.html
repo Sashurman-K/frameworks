@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Студенты{% endblock %}
+{% block content %}
+<p class="eyebrow">Участники</p>
+<h1>Студенты</h1>
+<p class="muted">Всего: {{ students|length }}. Откройте профиль, чтобы увидеть достижения.</p>
+{% if students %}
+<label class="search">Быстрый поиск по имени или группе
+  <input type="search" data-filter-input placeholder="Начните вводить имя или группу" autocomplete="off">
+</label>
+{% endif %}
+<div class="cards">
+  {% for student in students %}
+    {% include 'students/includes/card.html' %}
+  {% empty %}
+    <p class="empty-state">Студентов пока нет.</p>
+  {% endfor %}
+</div>
+<p class="empty-state" data-filter-empty hidden>По вашему запросу ничего не найдено.</p>
+{% endblock %}

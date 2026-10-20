@@ -1,0 +1,6 @@
+<article class="card" data-filter-item>
+  <div class="card-top"><span class="eyebrow">{{ item.category.name|default:'Без категории' }}</span>{% include 'achievements/includes/status.html' %}</div>
+  <h2><a href="{% url 'achievements:detail' item.achievement.id %}">{{ item.achievement.title|truncatechars:100 }}</a></h2>
+  <p>{{ item.student.name|default:'Студент не найден' }}</p>
+  <div class="card-bottom"><span class="muted">Баллы: {{ item.confirmation.points|default:0 }}</span><a href="{% url 'achievements:detail' item.achievement.id %}">Подробнее →</a></div>
+</article>

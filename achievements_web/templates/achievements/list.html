@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Достижения{% endblock %}
+{% block content %}
+<p class="eyebrow">Портфолио</p>
+<h1>Достижения</h1>
+<p class="muted">Всего: {{ achievements|length }}. Учёба, наука, спорт и творчество.</p>
+{% if achievements %}
+<label class="search">Быстрый поиск по названию, студенту или категории
+  <input type="search" data-filter-input placeholder="Найти достижение" autocomplete="off">
+</label>
+{% endif %}
+<div class="cards">
+  {% for item in achievements %}
+    {% include 'achievements/includes/card.html' %}
+  {% empty %}
+    <p class="empty-state">Достижений пока нет.</p>
+  {% endfor %}
+</div>
+<p class="empty-state" data-filter-empty hidden>По вашему запросу ничего не найдено.</p>
+{% endblock %}

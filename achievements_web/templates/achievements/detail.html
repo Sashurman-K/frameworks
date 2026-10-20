@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.achievement.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'achievements:list' %}">← Все достижения</a>
+<p class="eyebrow">Карточка достижения</p>
+<h1>{{ item.achievement.title }}</h1>
+<article class="detail-panel">
+  {% include 'achievements/includes/status.html' %}
+  <dl>
+    <dt>Студент</dt>
+    <dd>{% if item.student %}<a href="{% url 'students:detail' item.student.id %}">{{ item.student.name }}</a>{% else %}Студент не найден{% endif %}</dd>
+    <dt>Категория</dt><dd>{{ item.category.name|default:'Без категории' }}</dd>
+    <dt>Статус проверки</dt><dd>{{ item.confirmation.status|default:'Без статуса' }}</dd>
+    <dt>Баллы</dt><dd>{{ item.confirmation.points|default:0 }}</dd>
+  </dl>
+</article>
+{% endblock %}
