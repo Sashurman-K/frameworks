@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Поиск достижений{% endblock %}
+{% block content %}
+<p class="eyebrow">Портфолио</p>
+<h1>Поиск достижений</h1>
+{% include 'achievements/includes/sections.html' %}
+<form method="get" class="filter-form">
+  {{ form.as_div }}
+  <button class="button" type="submit">Найти</button>
+  <a href="{% url 'achievements:search' %}">Сбросить</a>
+</form>
+{% if not form.errors %}
+<p class="muted">Найдено: {{ achievements|length }}</p>
+<div class="cards">
+  {% for item in achievements %}{% include 'achievements/includes/card.html' %}
+  {% empty %}<p class="empty-state">Подходящих достижений нет. Попробуйте изменить условия поиска.</p>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

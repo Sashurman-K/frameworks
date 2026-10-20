@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Достижения{% endblock %}
+{% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <p class="eyebrow">Портфолио</p>
-<h1>Достижения</h1>
+<div class="page-heading">
+  <h1>{{ heading }}</h1>
+  <a class="button" href="{% url 'achievements:add' %}">Подать заявку</a>
+</div>
 <p class="muted">Всего: {{ achievements|length }}. Учёба, наука, спорт и творчество.</p>
+{% include 'achievements/includes/sections.html' %}
 {% if achievements %}
 <label class="search">Быстрый поиск по названию, студенту или категории
   <input type="search" data-filter-input placeholder="Найти достижение" autocomplete="off">

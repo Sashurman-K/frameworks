@@ -1,15 +1,12 @@
 from django.shortcuts import render
 
-from . import data
+from db import repository
 
 
 def index(request):
-    context = {
-        "students_count": len(data.students()),
-        "achievements_count": len(data.achievements()),
-        "categories_count": len(data.categories()),
-        "recent_achievements": data.achievement_rows()[-3:][::-1],
-    }
+    context = dict(repository.one("summary"))
+    context["recent_achievements"] = repository.select("achievements")[:3]
+    context["status_counts"] = repository.select("status_counts")
     return render(request, "homepage/index.html", context)
 
 

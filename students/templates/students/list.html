@@ -2,8 +2,20 @@
 {% block title %}Студенты{% endblock %}
 {% block content %}
 <p class="eyebrow">Участники</p>
-<h1>Студенты</h1>
+<div class="page-heading">
+  <h1>Студенты</h1>
+  <a class="button" href="{% url 'students:add' %}">Добавить студента</a>
+</div>
 <p class="muted">Всего: {{ students|length }}. Откройте профиль, чтобы увидеть достижения.</p>
+<form method="get" class="filter-form">
+  <label for="group">Учебная группа
+    <select id="group" name="group">
+      <option value="">Все группы</option>
+      {% for group in groups %}<option value="{{ group }}"{% if group == selected_group %} selected{% endif %}>{{ group }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="button" type="submit">Показать</button>
+</form>
 {% if students %}
 <label class="search">Быстрый поиск по имени или группе
   <input type="search" data-filter-input placeholder="Начните вводить имя или группу" autocomplete="off">

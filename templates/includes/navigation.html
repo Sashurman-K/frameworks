@@ -1,5 +1,9 @@
 <nav aria-label="Основная навигация">
-  <a href="{% url 'homepage:index' %}"{% if request.resolver_match.namespace == 'homepage' %} aria-current="page"{% endif %}>Главная</a>
+  {% with active=request.resolver_match.view_name %}
+  <a href="{% url 'homepage:index' %}"{% if active == 'homepage:index' %} aria-current="page"{% endif %}>Главная</a>
   <a href="{% url 'students:list' %}"{% if request.resolver_match.namespace == 'students' %} aria-current="page"{% endif %}>Студенты</a>
-  <a href="{% url 'achievements:list' %}"{% if request.resolver_match.namespace == 'achievements' %} aria-current="page"{% endif %}>Достижения</a>
+  <a href="{% url 'achievements:list' %}"{% if request.resolver_match.namespace == 'achievements' and active != 'achievements:search' and active != 'achievements:statistics' %} aria-current="page"{% endif %}>Достижения</a>
+  <a href="{% url 'achievements:search' %}"{% if active == 'achievements:search' %} aria-current="page"{% endif %}>Поиск</a>
+  <a href="{% url 'achievements:statistics' %}"{% if active == 'achievements:statistics' %} aria-current="page"{% endif %}>Статистика</a>
+  {% endwith %}
 </nav>

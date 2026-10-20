@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Статистика достижений{% endblock %}
+{% block content %}
+<p class="eyebrow">Итоги активности</p>
+<h1>Статистика достижений</h1>
+{% include 'achievements/includes/sections.html' %}
+<h2>По статусам</h2>
+<div class="metrics">{% for row in status_counts %}<article><span>{{ row.status }}</span><strong>{{ row.total }}</strong></article>{% empty %}<p>Достижений пока нет.</p>{% endfor %}</div>
+<h2>По категориям</h2>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Категория</th><th scope="col">Достижений</th><th scope="col">Подтверждено</th><th scope="col">Подтверждённые баллы</th></tr></thead>
+<tbody>{% for row in categories %}<tr><td>{{ row.name }}</td><td>{{ row.achievements_count }}</td><td>{{ row.confirmed_count }}</td><td>{{ row.total_points }}</td></tr>{% empty %}<tr><td colspan="4">Категорий пока нет.</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>По студентам</h2>
+<p class="muted">Студентов с достижениями: {{ active_students_count }}. Без заявок: {{ no_achievements_count }}.</p>
+{% include 'achievements/includes/student_statistics.html' %}
+{% endblock %}

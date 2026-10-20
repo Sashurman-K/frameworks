@@ -1,0 +1,7 @@
+<nav class="section-links application-filters" aria-label="Фильтры заявок">
+  {% with active=request.resolver_match.url_name %}
+  <a href="{% url 'achievements:list' %}"{% if active == 'list' %} aria-current="page"{% endif %}>Все</a>
+  <a href="{% url 'achievements:confirmed' %}"{% if active == 'confirmed' %} aria-current="page"{% endif %}>Подтверждённые</a>
+  <a href="{% url 'achievements:pending' %}"{% if active == 'pending' %} aria-current="page"{% endif %}>На проверке</a>
+  {% endwith %}
+</nav>

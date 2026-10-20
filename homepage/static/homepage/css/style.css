@@ -24,7 +24,7 @@ p { margin: 12px 0 20px; }
 .intro h1 { max-width: 720px; }
 .button { display: inline-block; background: var(--green); color: white; border-radius: 8px; padding: 11px 20px; text-decoration: none; font: inherit; border: 0; cursor: pointer; }
 .button:hover { background: #104a3e; color: white; }
-.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-block: 24px 38px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-block: 24px 38px; }
 .metrics article, .card, .detail-panel { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
 .metrics span { display: block; color: var(--muted); }
 .metrics strong { display: block; font-size: 36px; margin-top: 8px; line-height: 1.2; }
@@ -48,6 +48,24 @@ dd { margin: 5px 0 0; }
 .site-footer { padding-block: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .skip-link { position: absolute; left: -9999px; background: white; padding: 10px; }
 .skip-link:focus { left: 20px; top: 10px; z-index: 1; }
+.section-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 20px 30px; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.page-heading h1 { margin-bottom: 10px; }
+.intro-link { display: inline-block; margin-left: 20px; }
+.application-filters { gap: 8px; }
+.application-form { max-width: 680px; padding: 28px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.application-form > div { margin-bottom: 22px; }
+.application-form label { display: block; font-weight: 600; }
+.application-form .form-actions { display: flex; align-items: center; gap: 24px; margin: 28px 0 0; flex-wrap: wrap; }
+.filter-form { display: flex; align-items: end; flex-wrap: wrap; gap: 18px; margin-block: 24px; padding: 24px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.filter-form > div, .filter-form > label { flex: 1 1 200px; }
+.filter-form label { display: block; font-size: 14px; }
+.errorlist { color: #9d3333; padding-left: 20px; }
+.table-scroll { overflow-x: auto; background: white; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 28px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: #edf3f0; font-weight: 600; }
+tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 680px) {
   .container { width: calc(100% - 32px); }
   .header-inner { align-items: flex-start; flex-direction: column; padding-block: 20px; gap: 14px; }

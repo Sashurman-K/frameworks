@@ -8,7 +8,10 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 INSTALLED_APPS = [
     "django.contrib.staticfiles", "homepage", "students", "achievements_web",
 ]
-MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
+MIDDLEWARE = [
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+]
 ROOT_URLCONF = "student_portfolio.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -21,6 +24,7 @@ TEMPLATES = [{
     },
 }]
 STATIC_URL = "/static/"
+PORTFOLIO_DB = BASE_DIR / "data" / "portfolio.sqlite3"
 WSGI_APPLICATION = "student_portfolio.wsgi.application"
 ASGI_APPLICATION = "student_portfolio.asgi.application"
 LANGUAGE_CODE = "ru-ru"

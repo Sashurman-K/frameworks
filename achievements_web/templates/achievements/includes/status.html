@@ -1,9 +1,9 @@
-{% if item.confirmation.status == 'Подтверждено' %}
+{% if item.status == 'Подтверждено' %}
   <span class="badge badge-success">Подтверждено</span>
-{% elif item.confirmation.status == 'Отклонено' %}
+{% elif item.status == 'Отклонено' %}
   <span class="badge badge-danger">Отклонено</span>
-{% elif item.confirmation %}
-  <span class="badge">{{ item.confirmation.status|default:'На проверке' }}</span>
+{% elif item.status %}
+  <span class="badge">{{ item.status }}</span>
 {% else %}
   <span class="badge">Без статуса</span>
 {% endif %}

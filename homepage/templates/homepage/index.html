@@ -6,12 +6,21 @@
   <h1>Результаты, которыми можно гордиться</h1>
   <p>Студенты, их достижения и результаты проверки в одном месте.</p>
   <a class="button" href="{% url 'achievements:list' %}">Посмотреть достижения</a>
+  <a class="intro-link" href="{% url 'achievements:add' %}">Подать заявку →</a>
 </section>
 <section class="metrics" aria-label="Обзор">
   <article><span>Студентов</span><strong>{{ students_count }}</strong></article>
   <article><span>Достижений</span><strong>{{ achievements_count }}</strong></article>
   <article><span>Категорий</span><strong>{{ categories_count }}</strong></article>
+  <article><span>Подтверждено</span><strong>{{ confirmed_count }}</strong></article>
 </section>
+<div class="section-links">
+  <a href="{% url 'achievements:confirmed' %}">Подтверждённые достижения</a>
+  <a href="{% url 'achievements:pending' %}">На проверке</a>
+</div>
+{% if status_counts %}
+<p class="muted">{% for row in status_counts %}{{ row.status }}: {{ row.total }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
 <div class="section-heading"><h2>Последние достижения</h2><a href="{% url 'achievements:list' %}">Все достижения →</a></div>
 <div class="cards">
   {% for item in recent_achievements %}
