@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tmp/
+db.sqlite3
+*.exe
+*.pdf
+*.docx

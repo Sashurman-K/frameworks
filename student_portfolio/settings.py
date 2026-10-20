@@ -1,0 +1,17 @@
+"""Настройки системы учёта достижений студентов."""
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+SECRET_KEY = "local-student-achievements-development-key"
+DEBUG = False
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+INSTALLED_APPS = ["homepage", "students", "achievements_web"]
+MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
+ROOT_URLCONF = "student_portfolio.urls"
+TEMPLATES = []
+WSGI_APPLICATION = "student_portfolio.wsgi.application"
+ASGI_APPLICATION = "student_portfolio.asgi.application"
+LANGUAGE_CODE = "ru-ru"
+TIME_ZONE = "Europe/Moscow"
+USE_TZ = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
