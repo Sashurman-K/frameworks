@@ -17,7 +17,7 @@ from db.import_json import import_data  # noqa: E402
 
 
 @pytest.fixture
-def portfolio(tmp_path):
+def portfolio(tmp_path, db):
     directory = tmp_path / "data"
     directory.mkdir()
     records = {
@@ -55,6 +55,8 @@ def portfolio(tmp_path):
         )
     database = tmp_path / "portfolio.sqlite3"
     import_data(directory, database)
+    from achievements_web.management.commands import import_legacy
+    import_legacy.import_legacy(database)
     with override_settings(PORTFOLIO_DB=database,
                            ALLOWED_HOSTS=["testserver"]):
         yield directory, database

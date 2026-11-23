@@ -1,51 +1,58 @@
-import sqlite3
-
-from django.shortcuts import redirect, render
-from django.http import Http404
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from db import repository
-
+from . import queries
 from .forms import ApplicationForm, SearchForm
+from .models import Category, Confirmation
+from students.models import Student
+
+
+def list_context(request, items):
+    page = Paginator(items, 6).get_page(request.GET.get("page"))
+    parameters = request.GET.copy()
+    parameters.pop("page", None)
+    return {"achievements": page.object_list, "page_obj": page,
+            "pagination_query": parameters.urlencode()}
 
 
 def achievement_list(request):
     return render(request, "achievements/list.html", {
-        "achievements": repository.select("achievements"),
+        **list_context(request, queries.achievement_list()),
         "heading": "Достижения",
     })
 
 
 def achievement_detail(request, achievement_id):
-    item = repository.one("achievement_detail", [achievement_id])
-    if item is None:
-        raise Http404("Достижение не найдено")
+    item = get_object_or_404(queries.achievement_list(), pk=achievement_id)
     return render(request, "achievements/detail.html", {"item": item})
 
 
 def search(request):
     form = SearchForm(request.GET)
     valid = form.is_valid()
-    items = repository.search(
-        form.cleaned_data["q"], form.cleaned_data["category"],
-        form.cleaned_data["status"],
-    ) if valid else []
+    items = queries.search(form.cleaned_data) if valid else []
     return render(request, "achievements/search.html", {
-        "form": form, "achievements": items,
+        "form": form, **list_context(request, items),
     }, status=200 if valid else 400)
 
 
 def confirmed(request):
+    items = queries.achievement_list().filter(
+        confirmation__status=Confirmation.Status.CONFIRMED,
+    )
     return render(request, "achievements/list.html", {
-        "heading": "Подтверждённые достижения",
-        "achievements": repository.select("confirmed_achievements"),
+        "heading": "Подтверждённые достижения", **list_context(request, items),
     })
 
 
 def pending(request):
+    items = queries.achievement_list().filter(
+        confirmation__status=Confirmation.Status.PENDING,
+    )
     return render(request, "achievements/list.html", {
-        "heading": "Достижения на проверке",
-        "achievements": repository.select("pending_achievements"),
+        "heading": "Достижения на проверке", **list_context(request, items),
     })
 
 
@@ -56,34 +63,22 @@ def create_application(request):
         initial={"student": request.GET.get("student", "")},
     )
     if request.method == "POST" and form.is_valid():
-        try:
-            achievement_id = repository.create_application(
-                form.cleaned_data["student"], form.cleaned_data["category"],
-                form.cleaned_data["title"],
-            )
-        except (ValueError, sqlite3.IntegrityError):
-            form.add_error(None, "Не удалось сохранить заявку. "
-                           "Проверьте выбранного студента и категорию.")
-        else:
-            return redirect(
-                "achievements:detail", achievement_id=achievement_id,
-            )
+        from .models import Achievement
+        with transaction.atomic():
+            item = Achievement.objects.create(**form.cleaned_data)
+            Confirmation.objects.create(achievement=item)
+        return redirect("achievements:detail", achievement_id=item.pk)
     return render(request, "achievements/application_form.html", {
         "form": form,
-        "can_submit": len(form.fields["student"].choices) > 1
-        and len(form.fields["category"].choices) > 1,
+        "can_submit": Student.objects.exists() and Category.objects.exists(),
     }, status=400 if form.errors else 200)
 
 
 def statistics(request):
     return render(request, "achievements/statistics.html", {
-        "categories": repository.select("category_statistics"),
-        "students": repository.select("student_statistics"),
-        "status_counts": repository.select("status_counts"),
-        "active_students_count": repository.one(
-            "active_students_count",
-        )["total"],
-        "no_achievements_count": len(
-            repository.select("students_without_achievements"),
-        ),
+        "categories": queries.category_statistics(),
+        "students": queries.student_statistics(),
+        "status_counts": [dict(status=row["status_name"], total=row["total"])
+                          for row in queries.status_counts()],
+        "point_summary": queries.point_summary(), **queries.activity(),
     })

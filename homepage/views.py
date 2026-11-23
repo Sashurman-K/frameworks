@@ -1,13 +1,15 @@
 from django.shortcuts import render
 
-from db import repository
+from achievements_web import queries
 
 
 def index(request):
-    context = dict(repository.one("summary"))
-    context["recent_achievements"] = repository.select("achievements")[:3]
-    context["status_counts"] = repository.select("status_counts")
-    return render(request, "homepage/index.html", context)
+    return render(request, "homepage/index.html", {
+        **queries.summary(),
+        "recent_achievements": queries.achievement_list()[:3],
+        "status_counts": [dict(status=row["status_name"], total=row["total"])
+                          for row in queries.status_counts()],
+    })
 
 
 def page_not_found(request, exception):

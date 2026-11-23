@@ -14,12 +14,22 @@ django.setup()
 from db.import_json import import_data  # noqa: E402
 
 
+pytestmark = pytest.mark.django_db
+
+
 def refresh_database(tmp_path):
+    from achievements_web.management.commands import import_legacy
+    from achievements_web.models import Achievement, Category
+    from students.models import Student
     import_data(tmp_path / "data", tmp_path / "portfolio.sqlite3")
+    Achievement.objects.all().delete()
+    Student.objects.all().delete()
+    Category.objects.all().delete()
+    import_legacy.import_legacy(tmp_path / "portfolio.sqlite3")
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, db):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     records = {
@@ -145,7 +155,7 @@ def test_active_navigation_item(client, url, active_url):
 
 
 def test_submit_application(client, tmp_path):
-    from db import repository
+    from tests import orm_repository as repository
 
     before = (tmp_path / "data" / "achievements.json").read_bytes()
     response = client.post("/achievements/add/", {
@@ -178,7 +188,7 @@ def test_submit_application(client, tmp_path):
     {},
 ])
 def test_invalid_application(client, values):
-    from db import repository
+    from tests import orm_repository as repository
 
     assert client.post("/achievements/add/", values).status_code == 400
     assert repository.one("summary")["achievements_count"] == 1
@@ -238,7 +248,7 @@ def test_application_filters_only(client):
 
 
 def test_add_student_and_submit_application(client):
-    from db import repository
+    from tests import orm_repository as repository
 
     response = client.post("/students/add/", {
         "name": "  Петров Пётр Петрович  ", "group": "  ИВТ-101  ",
@@ -265,7 +275,7 @@ def test_add_student_and_submit_application(client):
     {"name": "Иванов", "group": "x" * 51}, {},
 ])
 def test_invalid_student(client, values):
-    from db import repository
+    from tests import orm_repository as repository
 
     assert client.post("/students/add/", values).status_code == 400
     assert repository.one("summary")["students_count"] == 1

@@ -1,4 +1,4 @@
 <div class="table-scroll"><table>
 <thead><tr><th scope="col">Студент</th><th scope="col">Группа</th><th scope="col">Достижений</th><th scope="col">Подтверждённые баллы</th></tr></thead>
-<tbody>{% for row in students %}<tr><td><a href="{% url 'students:detail' row.id %}">{{ row.name }}</a></td><td>{{ row.student_group }}</td><td>{{ row.achievements_count }}</td><td>{{ row.total_points }}</td></tr>{% empty %}<tr><td colspan="4">Нет студентов, соответствующих условиям.</td></tr>{% endfor %}</tbody>
+<tbody>{% for row in students %}<tr><td><a href="{% url 'students:detail' row.id %}">{{ row.name }}</a></td><td>{{ row.group }}</td><td>{{ row.total }}</td><td>{{ row.total_points }}</td></tr>{% empty %}<tr><td colspan="4">Нет студентов, соответствующих условиям.</td></tr>{% endfor %}</tbody>
 </table></div>

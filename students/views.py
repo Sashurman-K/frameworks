@@ -1,30 +1,27 @@
-from django.shortcuts import redirect, render
 from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from db import repository
-
+from achievements_web import queries
 from .forms import StudentForm
+from .models import Student
 
 
 def student_list(request):
     group = request.GET.get("group", "")
-    groups = sorted({item["group"] for item in repository.students()})
+    if len(group) > 50:
+        raise Http404("Группа не найдена")
     return render(request, "students/list.html", {
-        "students": repository.students(group), "groups": groups,
+        "students": queries.student_list(group), "groups": queries.groups(),
         "selected_group": group,
     })
 
 
 def student_detail(request, student_id):
-    student = repository.one("student_detail", [student_id])
-    if student is None:
-        raise Http404("Студент не найден")
+    student = get_object_or_404(Student, pk=student_id)
     return render(request, "students/detail.html", {
         "student": student,
-        "achievements": repository.select(
-            "student_achievements", [student_id],
-        ),
+        "achievements": queries.achievement_list().filter(student=student),
     })
 
 
@@ -32,9 +29,7 @@ def student_detail(request, student_id):
 def create_student(request):
     form = StudentForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        student_id = repository.create_student(
-            form.cleaned_data["name"], form.cleaned_data["group"],
-        )
-        return redirect("students:detail", student_id=student_id)
+        student = Student.objects.create(**form.cleaned_data)
+        return redirect("students:detail", student_id=student.pk)
     return render(request, "students/form.html", {"form": form},
                   status=400 if form.errors else 200)
