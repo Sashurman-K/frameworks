@@ -1,7 +1,16 @@
+from uuid import uuid4
+
+from django.core.validators import FileExtensionValidator
+from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from students.models import Student
+
+
+def diploma_path(instance, filename):
+    suffix = filename.rsplit(".", 1)[-1].lower()
+    return f"diplomas/{uuid4().hex}.{suffix}"
 
 
 class Category(models.Model):
@@ -38,6 +47,14 @@ class Achievement(models.Model):
     title = models.CharField("Название достижения", max_length=200)
     normalized_title = models.CharField(max_length=200, editable=False)
 
+    achieved_on = models.DateField("Дата достижения", null=True, blank=True)
+    description = models.TextField("Описание результата", blank=True,
+                                   max_length=2000)
+    image = models.ImageField(
+        "Изображение диплома", upload_to=diploma_path, blank=True,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"])],
+    )
+
     class Meta:
         ordering = ["-pk"]
         verbose_name = "Достижение"
@@ -56,6 +73,22 @@ class Achievement(models.Model):
                 "normalized_title",
             }
         super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        if self.achieved_on and self.achieved_on > timezone.localdate():
+            raise ValidationError({
+                "achieved_on": "Дата достижения не может быть в будущем.",
+            })
+        if self.achieved_on and self.student_id and self.title:
+            duplicates = Achievement.objects.filter(
+                student_id=self.student_id, achieved_on=self.achieved_on,
+                normalized_title=self.title.casefold(),
+            ).exclude(pk=self.pk).exclude(confirmation__status="Отозвано")
+            if duplicates.exists():
+                raise ValidationError(
+                    "У студента уже есть достижение с таким названием и датой.",
+                )
 
     @property
     def student_name(self):
@@ -85,6 +118,7 @@ class Confirmation(models.Model):
         PENDING = "На проверке", "На проверке"
         CONFIRMED = "Подтверждено", "Подтверждено"
         REJECTED = "Отклонено", "Отклонено"
+        WITHDRAWN = "Отозвано", "Отозвано"
 
     achievement = models.OneToOneField(
         Achievement, verbose_name="Достижение", on_delete=models.CASCADE,
@@ -101,7 +135,7 @@ class Confirmation(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(status__in=[
-                    "На проверке", "Подтверждено", "Отклонено",
+                    "На проверке", "Подтверждено", "Отклонено", "Отозвано",
                 ]), name="confirmation_valid_status",
             ),
             models.CheckConstraint(condition=models.Q(points__gte=0),

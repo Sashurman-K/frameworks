@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Портфолио{% endblock %} · Достижения студентов</title>
   <link rel="stylesheet" href="{% static 'homepage/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'homepage/css/forms.css' %}">
   <script src="{% static 'homepage/js/main.js' %}" defer></script>
 </head>
 <body>
@@ -20,6 +21,7 @@
     </div>
   </header>
   <main class="container" id="content">
+    {% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
   <footer class="container site-footer">Система учёта достижений студентов</footer>

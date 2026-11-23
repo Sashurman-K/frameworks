@@ -12,6 +12,15 @@
     <dt>Категория</dt><dd>{{ item.category_name }}</dd>
     <dt>Статус проверки</dt><dd>{{ item.status|default:'Без статуса' }}</dd>
     <dt>Баллы</dt><dd>{{ item.points }}</dd>
+    <dt>Дата достижения</dt><dd>{{ item.achieved_on|date:'d.m.Y'|default:'Не указана' }}</dd>
   </dl>
+  {% if item.description %}<p>{{ item.description|linebreaksbr }}</p>{% endif %}
+  {% if item.image %}<figure class="diploma"><a href="{{ item.image.url }}"><img src="{{ item.image.url }}" alt="Диплом по достижению {{ item.title }}"></a><figcaption>Подтверждающее изображение</figcaption></figure>{% endif %}
+  {% if item.status == 'На проверке' or item.status == 'Отклонено' or item.status == 'Без статуса' %}
+  <div class="form-actions">
+    <a class="button" href="{% url 'achievements:edit' item.pk %}">Редактировать заявку</a>
+    <form method="post" action="{% url 'achievements:withdraw' item.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Отозвать заявку</button></form>
+  </div>
+  {% endif %}
 </article>
 {% endblock %}

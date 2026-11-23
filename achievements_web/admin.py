@@ -1,6 +1,19 @@
 from django.contrib import admin
+from django.db.models import Q
 
 from .models import Achievement, Category, Confirmation
+
+
+class RussianSearchMixin:
+    normalized_search_fields = ()
+
+    def get_search_results(self, request, queryset, search_term):
+        if not search_term.strip():
+            return queryset, False
+        condition = Q()
+        for field in self.normalized_search_fields:
+            condition |= Q(**{f"{field}__contains": search_term.casefold()})
+        return queryset.filter(condition), False
 
 
 class AchievementInline(admin.TabularInline):
@@ -27,7 +40,8 @@ class ConfirmationInline(admin.StackedInline):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(RussianSearchMixin, admin.ModelAdmin):
+    normalized_search_fields = ("normalized_name",)
     list_display = ("name", "description")
     search_fields = ("name", "description")
     ordering = ("name", "pk")
@@ -35,10 +49,15 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(Achievement)
-class AchievementAdmin(admin.ModelAdmin):
+class AchievementAdmin(RussianSearchMixin, admin.ModelAdmin):
+    normalized_search_fields = (
+        "normalized_title", "student__normalized_name",
+        "category__normalized_name",
+    )
     list_display = ("title", "student", "category", "review_status", "score")
     search_fields = ("title", "student__name", "category__name")
-    list_filter = ("category", "student__group", "confirmation__status")
+    list_filter = ("category", "student", "student__group", "confirmation__status",
+                   "achieved_on")
     list_select_related = ("student", "category", "confirmation")
     ordering = ("-pk",)
     list_per_page = 20
@@ -54,7 +73,10 @@ class AchievementAdmin(admin.ModelAdmin):
 
 
 @admin.register(Confirmation)
-class ConfirmationAdmin(admin.ModelAdmin):
+class ConfirmationAdmin(RussianSearchMixin, admin.ModelAdmin):
+    normalized_search_fields = (
+        "achievement__normalized_title", "achievement__student__normalized_name",
+    )
     list_display = ("achievement", "status", "points")
     list_filter = ("status", "achievement__category")
     search_fields = ("achievement__title", "achievement__student__name")

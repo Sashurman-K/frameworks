@@ -1,17 +1,25 @@
 {% extends 'base.html' %}
-{% block title %}Подать заявку{% endblock %}
+{% block title %}{% if editing %}Редактировать заявку{% else %}Подать заявку{% endif %}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'achievements:list' %}">← Все достижения</a>
 <p class="eyebrow">Заявка студента</p>
-<h1>Подать заявку</h1>
-<p class="muted">Выберите студента и категорию, затем укажите название достижения. Заявка поступит на проверку.</p>
+<h1>{% if editing %}Редактировать заявку{% else %}Подать заявку{% endif %}</h1>
+<p class="muted">Укажите результат и при желании приложите изображение диплома. Заявка поступит на проверку.</p>
 <p>Студента ещё нет в списке? <a href="{% url 'students:add' %}">Добавить студента</a></p>
 {% if can_submit %}
-<form method="post" action="{% url 'achievements:add' %}" class="application-form">
+<form method="post" enctype="multipart/form-data" class="application-form">
   {% csrf_token %}
-  {{ form.as_div }}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+  <div class="form-field">
+    {{ field.label_tag }}
+    {{ field }}
+    {% if field.help_text %}<p class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+    {{ field.errors }}
+  </div>
+  {% endfor %}
   <div class="form-actions">
-    <button class="button" type="submit">Отправить заявку</button>
+    <button class="button" type="submit">{% if editing %}Сохранить изменения{% else %}Отправить заявку{% endif %}</button>
     <a href="{% url 'achievements:list' %}">Отмена</a>
   </div>
 </form>

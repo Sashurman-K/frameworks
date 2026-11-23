@@ -29,7 +29,20 @@ def student_detail(request, student_id):
 def create_student(request):
     form = StudentForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        student = Student.objects.create(**form.cleaned_data)
+        student = form.save()
         return redirect("students:detail", student_id=student.pk)
     return render(request, "students/form.html", {"form": form},
                   status=400 if form.errors else 200)
+
+
+@require_http_methods(["GET", "POST"])
+def edit_student(request, student_id):
+    student = get_object_or_404(Student, pk=student_id)
+    form = StudentForm(request.POST if request.method == "POST" else None,
+                       instance=student)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("students:detail", student_id=student.pk)
+    return render(request, "students/form.html", {
+        "form": form, "editing": True,
+    }, status=400 if form.errors else 200)

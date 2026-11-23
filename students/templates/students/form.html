@@ -1,15 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}Добавить студента{% endblock %}
+{% block title %}{% if editing %}Редактировать студента{% else %}Добавить студента{% endif %}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'students:list' %}">← Все студенты</a>
 <p class="eyebrow">Новый участник</p>
-<h1>Добавить студента</h1>
+<h1>{% if editing %}Редактировать студента{% else %}Добавить студента{% endif %}</h1>
 <p class="muted">Укажите ФИО и учебную группу. После сохранения можно подать заявку на достижение.</p>
-<form method="post" action="{% url 'students:add' %}" class="application-form">
+<form method="post" class="application-form">
   {% csrf_token %}
   {{ form.as_div }}
   <div class="form-actions">
-    <button class="button" type="submit">Добавить студента</button>
+    <button class="button" type="submit">{% if editing %}Редактировать студента{% else %}Добавить студента{% endif %}</button>
     <a href="{% url 'students:list' %}">Отмена</a>
   </div>
 </form>

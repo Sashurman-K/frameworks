@@ -60,6 +60,10 @@ def search(data):
         # Q12: исключение отклонённых записей.
         items = items.exclude(
             confirmation__status=Confirmation.Status.REJECTED)
+    if data.get("date_from"):
+        items = items.filter(achieved_on__gte=data["date_from"])
+    if data.get("date_to"):
+        items = items.filter(achieved_on__lte=data["date_to"])
     ordering = {
         "newest": ("-pk",), "title": ("title", "pk"),
         "student": ("student__name", "title", "pk"),

@@ -6,6 +6,7 @@
 <h1>{{ student.name }}</h1>
 <p>Группа: <strong>{{ student.group }}</strong></p>
 <a class="button" href="{% url 'achievements:add' %}?student={{ student.id }}">Подать заявку</a>
+<p><a href="{% url 'students:edit' student.pk %}">Редактировать профиль</a></p>
 <div class="section-heading"><h2>Достижения студента</h2><span class="muted">Всего: {{ achievements|length }}</span></div>
 <div class="cards">
   {% for item in achievements %}

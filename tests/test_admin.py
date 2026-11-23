@@ -31,7 +31,7 @@ def test_admin_requires_staff(portfolio):
 
 def test_admin_search_filter_and_validation(portfolio, admin_client):
     result = admin_client.get(
-        "/admin/achievements_web/achievement/", {"q": "Забег"},
+        "/admin/achievements_web/achievement/", {"q": "зАбЕг"},
     )
     assert "Забег" in result.text
     assert "Доклад" not in result.text

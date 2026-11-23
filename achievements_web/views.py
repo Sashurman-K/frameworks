@@ -1,11 +1,13 @@
+from django.contrib import messages
+from django.http import HttpResponseForbidden
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import queries
 from .forms import ApplicationForm, SearchForm
-from .models import Category, Confirmation
+from .models import Achievement, Category, Confirmation
 from students.models import Student
 
 
@@ -59,14 +61,14 @@ def pending(request):
 @require_http_methods(["GET", "POST"])
 def create_application(request):
     form = ApplicationForm(
-        request.POST if request.method == "POST" else None,
+        request.POST if request.method == "POST" else None, request.FILES or None,
         initial={"student": request.GET.get("student", "")},
     )
     if request.method == "POST" and form.is_valid():
-        from .models import Achievement
         with transaction.atomic():
-            item = Achievement.objects.create(**form.cleaned_data)
+            item = form.save()
             Confirmation.objects.create(achievement=item)
+        messages.success(request, "Заявка отправлена на проверку.")
         return redirect("achievements:detail", achievement_id=item.pk)
     return render(request, "achievements/application_form.html", {
         "form": form,
@@ -82,3 +84,48 @@ def statistics(request):
                           for row in queries.status_counts()],
         "point_summary": queries.point_summary(), **queries.activity(),
     })
+
+
+def may_change(item):
+    return item.status in ("На проверке", "Отклонено", "Без статуса")
+
+
+@require_http_methods(["GET", "POST"])
+def edit_application(request, achievement_id):
+    with transaction.atomic():
+        item = get_object_or_404(
+            Achievement.objects.select_for_update(), pk=achievement_id,
+        )
+        if not may_change(item):
+            return HttpResponseForbidden(
+                "Подтверждённую или отозванную заявку изменять нельзя.",
+            )
+        form = ApplicationForm(
+            request.POST if request.method == "POST" else None,
+            request.FILES or None, instance=item,
+        )
+        if request.method == "POST" and form.is_valid():
+            item = form.save()
+            Confirmation.objects.update_or_create(
+                achievement=item, defaults={"status": "На проверке", "points": 0},
+            )
+            messages.success(request, "Изменения сохранены. Заявка на проверке.")
+            return redirect("achievements:detail", achievement_id=item.pk)
+    return render(request, "achievements/application_form.html", {
+        "form": form, "editing": True, "can_submit": True,
+    }, status=400 if form.errors else 200)
+
+
+@require_POST
+def withdraw_application(request, achievement_id):
+    with transaction.atomic():
+        item = get_object_or_404(
+            Achievement.objects.select_for_update(), pk=achievement_id,
+        )
+        if not may_change(item):
+            return HttpResponseForbidden("Эту заявку уже нельзя отозвать.")
+        Confirmation.objects.update_or_create(
+            achievement=item, defaults={"status": "Отозвано", "points": 0},
+        )
+    messages.success(request, "Заявка отозвана. Запись сохранена в истории.")
+    return redirect("achievements:detail", achievement_id=item.pk)
