@@ -91,7 +91,8 @@ def category_statistics():
             achievements__confirmation__status=Confirmation.Status.CONFIRMED,
         )),
         total_points=Coalesce(Sum(
-            "achievements__confirmation__points", filter=Q(
+            "achievements__confirmation__points",
+            filter=Q(
                 achievements__confirmation__status=Confirmation.Status.CONFIRMED,
             )), Value(0)),
     )
@@ -102,7 +103,8 @@ def student_statistics():
     return Student.objects.annotate(
         total=Count("achievements"),
         total_points=Coalesce(Sum(
-            "achievements__confirmation__points", filter=Q(
+            "achievements__confirmation__points",
+            filter=Q(
                 achievements__confirmation__status=Confirmation.Status.CONFIRMED,
             )), Value(0)),
     ).annotate(student_id=F("pk"), student_name=F("name"))
