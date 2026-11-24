@@ -14,4 +14,5 @@ urlpatterns = [
     path("<int:achievement_id>/withdraw/", views.withdraw_application,
          name="withdraw"),
     path("<int:achievement_id>/", views.achievement_detail, name="detail"),
+    path("<slug:slug>/", views.achievement_detail, name="detail_by_slug"),
 ]

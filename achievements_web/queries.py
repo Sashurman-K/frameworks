@@ -8,9 +8,7 @@ from .models import Achievement, Category, Confirmation
 
 def achievement_list():
     # Q01: список, связи одним JOIN, сортировка по двум полям.
-    return Achievement.objects.select_related(
-        "student", "category", "confirmation",
-    ).order_by("-pk", "title")
+    return Achievement.objects.with_details().order_by("-pk", "title")
 
 
 def student_list(group=""):
@@ -36,14 +34,7 @@ def search(data):
     text = data.get("q", "").casefold()
     if text:
         # Q06: поиск по названию. Q07: составной поиск через Q.
-        if data.get("title_only"):
-            items = items.filter(normalized_title__contains=text)
-        else:
-            items = items.filter(
-                Q(normalized_title__contains=text)
-                | Q(student__normalized_name__contains=text)
-                | Q(category__normalized_name__contains=text)
-            )
+        items = items.search_text(text, title_only=data.get("title_only", False))
     if data.get("category"):
         # Q08: фильтрация по связанной категории.
         items = items.filter(category=data["category"])
@@ -55,7 +46,7 @@ def search(data):
         items = items.filter(confirmation__isnull=True)
     elif data.get("status"):
         # Q11: поле связанной модели.
-        items = items.filter(confirmation__status=data["status"])
+        items = items.with_status(data["status"])
     if data.get("exclude_rejected"):
         # Q12: исключение отклонённых записей.
         items = items.exclude(

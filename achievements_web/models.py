@@ -4,8 +4,11 @@ from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.urls import reverse
 
 from students.models import Student
+from .querysets import AchievementQuerySet
+from .slugs import make_achievement_slug
 
 
 def diploma_path(instance, filename):
@@ -46,6 +49,10 @@ class Achievement(models.Model):
     )
     title = models.CharField("Название достижения", max_length=200)
     normalized_title = models.CharField(max_length=200, editable=False)
+    slug = models.SlugField(
+        "Slug", max_length=180, unique=True, blank=True, editable=False,
+        help_text="Формируется автоматически и сохраняется при переименовании.",
+    )
 
     achieved_on = models.DateField("Дата достижения", null=True, blank=True)
     description = models.TextField("Описание результата", blank=True,
@@ -55,19 +62,33 @@ class Achievement(models.Model):
         validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"])],
     )
 
+    objects = AchievementQuerySet.as_manager()
+
     class Meta:
         ordering = ["-pk"]
         verbose_name = "Достижение"
         verbose_name_plural = "Достижения"
-        constraints = [models.CheckConstraint(
-            condition=~models.Q(title=""), name="achievement_title_not_empty",
-        )]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(title=""), name="achievement_title_not_empty",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(slug=""), name="achievement_slug_not_empty",
+            ),
+        ]
 
     def __str__(self):
         return self.title
 
+    def get_absolute_url(self):
+        return reverse("achievements:detail_by_slug", kwargs={"slug": self.slug})
+
     def save(self, *args, **kwargs):
         self.normalized_title = self.title.casefold()
+        if not self.slug:
+            self.slug = make_achievement_slug(self.title)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"slug"}
         if kwargs.get("update_fields") is not None:
             kwargs["update_fields"] = set(kwargs["update_fields"]) | {
                 "normalized_title",
@@ -81,10 +102,10 @@ class Achievement(models.Model):
                 "achieved_on": "Дата достижения не может быть в будущем.",
             })
         if self.achieved_on and self.student_id and self.title:
-            duplicates = Achievement.objects.filter(
-                student_id=self.student_id, achieved_on=self.achieved_on,
+            duplicates = Achievement.objects.for_date(self.achieved_on).filter(
+                student_id=self.student_id,
                 normalized_title=self.title.casefold(),
-            ).exclude(pk=self.pk).exclude(confirmation__status="Отозвано")
+            ).exclude(pk=self.pk).not_withdrawn()
             if duplicates.exists():
                 raise ValidationError(
                     "У студента уже есть достижение с таким названием и датой.",

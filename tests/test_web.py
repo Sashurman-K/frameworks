@@ -164,7 +164,8 @@ def test_submit_application(client, tmp_path):
     })
     assert response.status_code == 302
     item = repository.select("achievements")[0]
-    assert response.url == f'/achievements/{item["id"]}/'
+    from achievements_web.models import Achievement
+    assert response.url == Achievement.objects.get(pk=item["id"]).get_absolute_url()
     assert item["title"] == "Новая публикация"
     assert item["student_id"] == 7
     assert item["category_id"] == 2

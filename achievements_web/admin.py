@@ -62,6 +62,8 @@ class AchievementAdmin(RussianSearchMixin, admin.ModelAdmin):
     ordering = ("-pk",)
     list_per_page = 20
     inlines = (ConfirmationInline,)
+    readonly_fields = ("slug",)
+    view_on_site = True
 
     @admin.display(description="Статус", ordering="confirmation__status")
     def review_status(self, obj):

@@ -26,8 +26,9 @@ def achievement_list(request):
     })
 
 
-def achievement_detail(request, achievement_id):
-    item = get_object_or_404(queries.achievement_list(), pk=achievement_id)
+def achievement_detail(request, achievement_id=None, slug=None):
+    lookup = {"slug": slug} if slug is not None else {"pk": achievement_id}
+    item = get_object_or_404(queries.achievement_list(), **lookup)
     return render(request, "achievements/detail.html", {"item": item})
 
 
@@ -41,18 +42,14 @@ def search(request):
 
 
 def confirmed(request):
-    items = queries.achievement_list().filter(
-        confirmation__status=Confirmation.Status.CONFIRMED,
-    )
+    items = queries.achievement_list().confirmed()
     return render(request, "achievements/list.html", {
         "heading": "Подтверждённые достижения", **list_context(request, items),
     })
 
 
 def pending(request):
-    items = queries.achievement_list().filter(
-        confirmation__status=Confirmation.Status.PENDING,
-    )
+    items = queries.achievement_list().pending()
     return render(request, "achievements/list.html", {
         "heading": "Достижения на проверке", **list_context(request, items),
     })
@@ -69,7 +66,7 @@ def create_application(request):
             item = form.save()
             Confirmation.objects.create(achievement=item)
         messages.success(request, "Заявка отправлена на проверку.")
-        return redirect("achievements:detail", achievement_id=item.pk)
+        return redirect(item)
     return render(request, "achievements/application_form.html", {
         "form": form,
         "can_submit": Student.objects.exists() and Category.objects.exists(),
@@ -87,7 +84,9 @@ def statistics(request):
 
 
 def may_change(item):
-    return item.status in ("На проверке", "Отклонено", "Без статуса")
+    return item.status in (
+        Confirmation.Status.PENDING, Confirmation.Status.REJECTED, "Без статуса",
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -107,10 +106,11 @@ def edit_application(request, achievement_id):
         if request.method == "POST" and form.is_valid():
             item = form.save()
             Confirmation.objects.update_or_create(
-                achievement=item, defaults={"status": "На проверке", "points": 0},
+                achievement=item,
+                defaults={"status": Confirmation.Status.PENDING, "points": 0},
             )
             messages.success(request, "Изменения сохранены. Заявка на проверке.")
-            return redirect("achievements:detail", achievement_id=item.pk)
+            return redirect(item)
     return render(request, "achievements/application_form.html", {
         "form": form, "editing": True, "can_submit": True,
     }, status=400 if form.errors else 200)
@@ -125,7 +125,8 @@ def withdraw_application(request, achievement_id):
         if not may_change(item):
             return HttpResponseForbidden("Эту заявку уже нельзя отозвать.")
         Confirmation.objects.update_or_create(
-            achievement=item, defaults={"status": "Отозвано", "points": 0},
+            achievement=item,
+            defaults={"status": Confirmation.Status.WITHDRAWN, "points": 0},
         )
     messages.success(request, "Заявка отозвана. Запись сохранена в истории.")
-    return redirect("achievements:detail", achievement_id=item.pk)
+    return redirect(item)
