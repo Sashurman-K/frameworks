@@ -33,22 +33,22 @@ def search(data):
     items = achievement_list()
     text = data.get("q", "").casefold()
     if text:
-        # Q06: поиск по названию. Q07: составной поиск через Q.
+        # : поиск по названию. Q07: составной поиск через Q.
         items = items.search_text(text, title_only=data.get("title_only", False))
     if data.get("category"):
-        # Q08: фильтрация по связанной категории.
+        # : фильтрация по связанной категории.
         items = items.filter(category=data["category"])
     if data.get("student"):
-        # Q09: фильтрация по связанному студенту.
+        # : фильтрация по связанному студенту.
         items = items.filter(student=data["student"])
     if data.get("status") == "Без статуса":
-        # Q10: отсутствие связи.
+        # : отсутствие связи.
         items = items.filter(confirmation__isnull=True)
     elif data.get("status"):
-        # Q11: поле связанной модели.
+        # : поле связанной модели.
         items = items.with_status(data["status"])
     if data.get("exclude_rejected"):
-        # Q12: исключение отклонённых записей.
+        # : исключение отклонённых записей.
         items = items.exclude(
             confirmation__status=Confirmation.Status.REJECTED)
     if data.get("date_from"):
@@ -60,26 +60,26 @@ def search(data):
         "student": ("student__name", "title", "pk"),
         "points": ("-confirmation__points", "pk"),
     }
-    # Q13, Q14: сортировка по одному и нескольким/связанным полям.
+    # сортировка по одному и нескольким/связанным полям.
     return items.order_by(*ordering.get(data.get("sort"), ("-pk",)))
 
 
 def summary():
-    # Q15: агрегат с условием.
+    # агрегат с условием.
     result = Achievement.objects.aggregate(
         achievements_count=Count("pk"),
         confirmed_count=Count("pk", filter=Q(
             confirmation__status=Confirmation.Status.CONFIRMED,
         )),
     )
-    # Q16, Q17: количество справочных объектов.
+    #  количество справочных объектов.
     result["students_count"] = Student.objects.count()
     result["categories_count"] = Category.objects.count()
     return result
 
 
 def category_statistics():
-    # Q18: группировка, LEFT JOIN сохраняет категории без достижений.
+    # группировка, LEFT JOIN сохраняет категории без достижений.
     return Category.objects.annotate(
         total=Count("achievements"),
         confirmed=Count("achievements", filter=Q(
@@ -94,7 +94,7 @@ def category_statistics():
 
 
 def student_statistics():
-    # Q19: аннотация количества и суммы для каждого студента.
+    # аннотация количества и суммы для каждого студента.
     return Student.objects.annotate(
         total=Count("achievements"),
         total_points=Coalesce(Sum(
@@ -106,14 +106,14 @@ def student_statistics():
 
 
 def status_counts():
-    # Q20: группировка статусов, в том числе отсутствующего подтверждения.
+    #  группировка статусов, в том числе отсутствующего подтверждения.
     return Achievement.objects.order_by().annotate(
         status_name=Coalesce("confirmation__status", Value("Без статуса")),
     ).values("status_name").annotate(total=Count("pk")).order_by("status_name")
 
 
 def activity():
-    # Q21: HAVING и Q22: отсутствие достижений у студента.
+    # HAVING и отсутствие достижений у студента.
     return {
         "active_students_count": (
             student_statistics().filter(total__gt=0).count()
@@ -125,7 +125,7 @@ def activity():
 
 
 def point_summary():
-    # Q23: среднее, минимум и максимум только подтверждённых баллов.
+    #  среднее, минимум и максимум только подтверждённых баллов.
     return Confirmation.objects.filter(
         status=Confirmation.Status.CONFIRMED,
     ).aggregate(
