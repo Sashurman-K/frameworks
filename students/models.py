@@ -1,8 +1,14 @@
 from django.core.validators import MinLengthValidator
+from django.conf import settings
 from django.db import models
 
 
 class Student(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="student", verbose_name="Учётная запись",
+        null=True, blank=True,
+    )
     name = models.CharField("ФИО", max_length=150,
                             validators=[MinLengthValidator(2)])
     group = models.CharField("Учебная группа", max_length=50)

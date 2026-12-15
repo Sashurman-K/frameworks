@@ -6,4 +6,5 @@
   <a href="{% url 'achievements:search' %}"{% if active == 'achievements:search' %} aria-current="page"{% endif %}>Поиск</a>
   <a href="{% url 'achievements:statistics' %}"{% if active == 'achievements:statistics' %} aria-current="page"{% endif %}>Статистика</a>
   {% endwith %}
+  {% if can_review_achievements %}<a href="{% url 'admin:achievements_web_confirmation_changelist' %}">Проверка заявок</a>{% endif %}
 </nav>

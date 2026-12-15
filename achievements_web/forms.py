@@ -5,6 +5,15 @@ from .models import Achievement, Category, Confirmation
 
 
 class SearchForm(forms.Form):
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is not None and not user.is_staff:
+            self.fields.pop("student")
+            self.fields["sort"].choices = [
+                choice for choice in self.fields["sort"].choices
+                if choice[0] != "student"
+            ]
+
     q = forms.CharField(label="Название, студент или категория",
                         max_length=200,
                         required=False)
@@ -65,8 +74,12 @@ class ApplicationForm(forms.ModelForm):
             "image": "PNG, JPEG или WebP, не более 5 МБ.",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None and not user.is_staff:
+            # Не доверяем student из POST: владельца выбирает сервер.
+            self.instance.student = Student.objects.filter(user=user).first()
+            self.fields.pop("student")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
 
@@ -75,6 +88,14 @@ class ApplicationForm(forms.ModelForm):
         if len(title) < 3:
             raise forms.ValidationError("Введите название от 3 символов.")
         return title
+
+    def clean(self):
+        data = super().clean()
+        if "student" not in self.fields and not self.instance.student_id:
+            raise forms.ValidationError(
+                "Учётная запись не связана со студентом. Обратитесь к администратору.",
+            )
+        return data
 
     def clean_image(self):
         image = self.cleaned_data.get("image")

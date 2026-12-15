@@ -1,12 +1,13 @@
 """ПР9: семантика ORM, перенос, пагинация и число запросов."""
 import hashlib
 
+from tests.http_clients import StaffClient as Client
+
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
 from django.db.models.deletion import ProtectedError
-from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from achievements_web import queries

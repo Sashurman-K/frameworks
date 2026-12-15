@@ -4,7 +4,7 @@
 <p class="eyebrow">Участники</p>
 <div class="page-heading">
   <h1>Студенты</h1>
-  <a class="button" href="{% url 'students:add' %}">Добавить студента</a>
+  {% if user.is_staff %}<a class="button" href="{% url 'students:add' %}">Добавить студента</a>{% endif %}
 </div>
 <p class="muted">Всего: {{ students|length }}. Откройте профиль, чтобы увидеть достижения.</p>
 <form method="get" class="filter-form">

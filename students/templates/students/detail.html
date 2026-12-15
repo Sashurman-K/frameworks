@@ -5,8 +5,10 @@
 <p class="eyebrow">Профиль студента</p>
 <h1>{{ student.name }}</h1>
 <p>Группа: <strong>{{ student.group }}</strong></p>
+{% if can_edit %}
 <a class="button" href="{% url 'achievements:add' %}?student={{ student.id }}">Подать заявку</a>
 <p><a href="{% url 'students:edit' student.pk %}">Редактировать профиль</a></p>
+{% endif %}
 <div class="section-heading"><h2>Достижения студента</h2><span class="muted">Всего: {{ achievements|length }}</span></div>
 <div class="cards">
   {% for item in achievements %}

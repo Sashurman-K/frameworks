@@ -10,3 +10,5 @@ db.sqlite3
 *.docx
 media/
 .local-admin.txt
+sent_emails/
+backups/

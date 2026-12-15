@@ -26,7 +26,7 @@
   {% for item in recent_achievements %}
     {% include 'achievements/includes/card.html' %}
   {% empty %}
-    <p class="empty-state">Достижений пока нет.</p>
+    <p class="empty-state">{% if user.is_authenticated %}Достижений пока нет.{% else %}Войдите, чтобы увидеть свои достижения.{% endif %}</p>
   {% endfor %}
 </div>
 {% endblock %}

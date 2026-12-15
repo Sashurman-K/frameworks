@@ -3,10 +3,12 @@ from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 
+from tests.http_clients import StaffClient as Client
+
 import pytest
 from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, override_settings
+from django.test import override_settings
 from django.utils import timezone
 
 from achievements_web.forms import ApplicationForm

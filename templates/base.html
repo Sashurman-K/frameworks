@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Портфолио{% endblock %} · Достижения студентов</title>
+  <title>{% block title %}{{ page_title|default:'Портфолио' }}{% endblock %} · Достижения студентов</title>
   <link rel="stylesheet" href="{% static 'homepage/css/style.css' %}">
   <link rel="stylesheet" href="{% static 'homepage/css/forms.css' %}">
   <script src="{% static 'homepage/js/main.js' %}" defer></script>
@@ -15,15 +15,24 @@
     <div class="container header-inner">
       <a class="brand" href="{% url 'homepage:index' %}">
         <img src="{% static 'homepage/img/emblem.svg' %}" width="44" height="44" alt="">
-        <span>Достижения студентов<small>Личное портфолио и результаты</small></span>
+        <span>{{ portfolio_site_name }}<small>Личное портфолио и результаты</small></span>
       </a>
       {% include 'includes/navigation.html' %}
+      <div class="account-nav">
+        {% if user.is_authenticated %}
+          <a href="{% url 'users:profile' %}">{{ user }}</a>
+          <form method="post" action="{% url 'users:logout' %}">{% csrf_token %}<button class="button" type="submit">Выйти</button></form>
+        {% else %}
+          <a href="{% url 'users:login' %}">Войти</a>
+          <a href="{% url 'users:register' %}">Регистрация</a>
+        {% endif %}
+      </div>
     </div>
   </header>
   <main class="container" id="content">
     {% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="container site-footer">Система учёта достижений студентов</footer>
+  <footer class="container site-footer">Система учёта достижений студентов · Студентов: {{ portfolio_students_count }}</footer>
 </body>
 </html>

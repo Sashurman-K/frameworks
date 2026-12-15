@@ -6,8 +6,10 @@ import sqlite3
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "student_portfolio.settings")
 
 import django  # noqa: E402
+from tests.http_clients import StaffClient as Client  # noqa: E402
+
 import pytest  # noqa: E402
-from django.test import Client, override_settings  # noqa: E402
+from django.test import override_settings  # noqa: E402
 
 django.setup()
 

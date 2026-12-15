@@ -6,7 +6,7 @@
   <h1>{{ heading }}</h1>
   <a class="button" href="{% url 'achievements:add' %}">Подать заявку</a>
 </div>
-<p class="muted">Всего: {{ achievements|length }}. Учёба, наука, спорт и творчество.</p>
+<p class="muted">Всего: {{ total_achievements }}. Учёба, наука, спорт и творчество.</p>
 {% include 'achievements/includes/sections.html' %}
 {% if achievements %}
 <label class="search">Быстрый поиск по названию, студенту или категории

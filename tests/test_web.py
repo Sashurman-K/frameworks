@@ -6,8 +6,10 @@ import re
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "student_portfolio.settings")
 
 import django  # noqa: E402
+from tests.http_clients import StaffClient as Client  # noqa: E402
+
 import pytest  # noqa: E402
-from django.test import Client, override_settings  # noqa: E402
+from django.test import override_settings  # noqa: E402
 
 django.setup()
 
@@ -220,7 +222,7 @@ def test_application_requires_existing_student(client, tmp_path):
     response = client.get("/achievements/add/")
     assert response.status_code == 200
     assert "должны быть студент и категория" in response.text
-    assert 'type="submit"' not in response.text
+    assert 'class="application-form"' not in response.text
 
 
 @pytest.mark.parametrize("url", [

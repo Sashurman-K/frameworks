@@ -1,10 +1,11 @@
 from datetime import date
 from urllib.parse import urlsplit
 
+from tests.http_clients import StaffClient as Client
+
 import pytest
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 

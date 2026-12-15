@@ -1,76 +1,167 @@
 from django.contrib import messages
-from django.http import HttpResponseForbidden
-from django.core.paginator import Paginator
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from homepage.mixins import DataMixin
+from students.models import Student
 from . import queries
 from .forms import ApplicationForm, SearchForm
 from .models import Achievement, Category, Confirmation
-from students.models import Student
 
 
-def list_context(request, items):
-    page = Paginator(items, 6).get_page(request.GET.get("page"))
-    parameters = request.GET.copy()
-    parameters.pop("page", None)
-    return {"achievements": page.object_list, "page_obj": page,
-            "pagination_query": parameters.urlencode()}
+def visible_achievements(user):
+    items = queries.achievement_list()
+    if user.is_staff:
+        return items
+    if user.is_authenticated:
+        return items.filter(student__user=user)
+    return items.none()
 
 
-def achievement_list(request):
-    return render(request, "achievements/list.html", {
-        **list_context(request, queries.achievement_list()),
-        "heading": "Достижения",
-    })
+class AchievementListView(LoginRequiredMixin, DataMixin, ListView):
+    model = Achievement
+    template_name = "achievements/list.html"
+    context_object_name = "achievements"
+    page_title = "Достижения"
+    status_filter = None
+    allow_empty = True
+
+    def get_queryset(self):
+        items = visible_achievements(self.request.user)
+        return items.with_status(self.status_filter) if self.status_filter else items
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["heading"] = self.page_title
+        context["total_achievements"] = context["paginator"].count
+        return context
 
 
-def achievement_detail(request, achievement_id=None, slug=None):
-    lookup = {"slug": slug} if slug is not None else {"pk": achievement_id}
-    item = get_object_or_404(queries.achievement_list(), **lookup)
-    return render(request, "achievements/detail.html", {"item": item})
+class AchievementDetailView(LoginRequiredMixin, DataMixin, DetailView):
+    template_name = "achievements/detail.html"
+    context_object_name = "item"
+    pk_url_kwarg = "achievement_id"
+
+    def get_queryset(self):
+        return visible_achievements(self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = self.object.title
+        return context
 
 
-def search(request):
-    form = SearchForm(request.GET)
-    valid = form.is_valid()
-    items = queries.search(form.cleaned_data) if valid else []
-    return render(request, "achievements/search.html", {
-        "form": form, **list_context(request, items),
-    }, status=200 if valid else 400)
+class AchievementSearchView(AchievementListView):
+    template_name = "achievements/search.html"
+    page_title = "Поиск достижений"
+
+    def get_queryset(self):
+        self.filter_form = SearchForm(self.request.GET, user=self.request.user)
+        if not self.filter_form.is_valid():
+            return Achievement.objects.none()
+        return queries.search(self.filter_form.cleaned_data).filter(
+            pk__in=visible_achievements(self.request.user).values("pk"),
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = self.filter_form
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        if self.filter_form.errors:
+            response_kwargs["status"] = 400
+        return super().render_to_response(context, **response_kwargs)
 
 
-def confirmed(request):
-    items = queries.achievement_list().confirmed()
-    return render(request, "achievements/list.html", {
-        "heading": "Подтверждённые достижения", **list_context(request, items),
-    })
+class ApplicationFormMixin(DataMixin):
+    form_class = ApplicationForm
+    template_name = "achievements/application_form.html"
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["editing"] = self.object is not None
+        context["can_submit"] = Category.objects.exists() and (
+            Student.objects.exists() if self.request.user.is_staff
+            else Student.objects.filter(user=self.request.user).exists()
+        )
+        return context
 
 
-def pending(request):
-    items = queries.achievement_list().pending()
-    return render(request, "achievements/list.html", {
-        "heading": "Достижения на проверке", **list_context(request, items),
-    })
+class ApplicationCreateView(LoginRequiredMixin, ApplicationFormMixin, CreateView):
+    page_title = "Подать заявку"
 
+    def get_initial(self):
+        return {**super().get_initial(),
+                "student": self.request.GET.get("student", "")}
 
-@require_http_methods(["GET", "POST"])
-def create_application(request):
-    form = ApplicationForm(
-        request.POST if request.method == "POST" else None, request.FILES or None,
-        initial={"student": request.GET.get("student", "")},
-    )
-    if request.method == "POST" and form.is_valid():
+    def form_valid(self, form):
         with transaction.atomic():
-            item = form.save()
-            Confirmation.objects.create(achievement=item)
-        messages.success(request, "Заявка отправлена на проверку.")
-        return redirect(item)
-    return render(request, "achievements/application_form.html", {
-        "form": form,
-        "can_submit": Student.objects.exists() and Category.objects.exists(),
-    }, status=400 if form.errors else 200)
+            response = super().form_valid(form)
+            Confirmation.objects.create(achievement=self.object)
+        messages.success(self.request, "Заявка отправлена на проверку.")
+        return response
+
+
+def may_change(item):
+    return item.status in (
+        Confirmation.Status.PENDING, Confirmation.Status.REJECTED, "Без статуса",
+    )
+
+
+class ApplicationUpdateView(LoginRequiredMixin, ApplicationFormMixin, UpdateView):
+    page_title = "Редактировать заявку"
+    pk_url_kwarg = "achievement_id"
+
+    def get_queryset(self):
+        return visible_achievements(self.request.user).select_for_update()
+
+    def get_object(self, queryset=None):
+        item = super().get_object(queryset)
+        if not may_change(item):
+            raise PermissionDenied(
+                "Подтверждённую или отозванную заявку изменять нельзя.",
+            )
+        return item
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        Confirmation.objects.update_or_create(
+            achievement=self.object,
+            defaults={"status": Confirmation.Status.PENDING, "points": 0},
+        )
+        messages.success(self.request, "Изменения сохранены. Заявка на проверке.")
+        return response
+
+
+@login_required
+@require_POST
+def withdraw_application(request, achievement_id):
+    with transaction.atomic():
+        item = get_object_or_404(
+            visible_achievements(request.user).select_for_update(), pk=achievement_id,
+        )
+        if not may_change(item):
+            raise PermissionDenied("Эту заявку уже нельзя отозвать.")
+        Confirmation.objects.update_or_create(
+            achievement=item,
+            defaults={"status": Confirmation.Status.WITHDRAWN, "points": 0},
+        )
+    messages.success(request, "Заявка отозвана. Запись сохранена в истории.")
+    return redirect(item)
 
 
 def statistics(request):
@@ -81,52 +172,3 @@ def statistics(request):
                           for row in queries.status_counts()],
         "point_summary": queries.point_summary(), **queries.activity(),
     })
-
-
-def may_change(item):
-    return item.status in (
-        Confirmation.Status.PENDING, Confirmation.Status.REJECTED, "Без статуса",
-    )
-
-
-@require_http_methods(["GET", "POST"])
-def edit_application(request, achievement_id):
-    with transaction.atomic():
-        item = get_object_or_404(
-            Achievement.objects.select_for_update(), pk=achievement_id,
-        )
-        if not may_change(item):
-            return HttpResponseForbidden(
-                "Подтверждённую или отозванную заявку изменять нельзя.",
-            )
-        form = ApplicationForm(
-            request.POST if request.method == "POST" else None,
-            request.FILES or None, instance=item,
-        )
-        if request.method == "POST" and form.is_valid():
-            item = form.save()
-            Confirmation.objects.update_or_create(
-                achievement=item,
-                defaults={"status": Confirmation.Status.PENDING, "points": 0},
-            )
-            messages.success(request, "Изменения сохранены. Заявка на проверке.")
-            return redirect(item)
-    return render(request, "achievements/application_form.html", {
-        "form": form, "editing": True, "can_submit": True,
-    }, status=400 if form.errors else 200)
-
-
-@require_POST
-def withdraw_application(request, achievement_id):
-    with transaction.atomic():
-        item = get_object_or_404(
-            Achievement.objects.select_for_update(), pk=achievement_id,
-        )
-        if not may_change(item):
-            return HttpResponseForbidden("Эту заявку уже нельзя отозвать.")
-        Confirmation.objects.update_or_create(
-            achievement=item,
-            defaults={"status": Confirmation.Status.WITHDRAWN, "points": 0},
-        )
-    messages.success(request, "Заявка отозвана. Запись сохранена в истории.")
-    return redirect(item)

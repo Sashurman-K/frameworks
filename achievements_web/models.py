@@ -68,6 +68,7 @@ class Achievement(models.Model):
         ordering = ["-pk"]
         verbose_name = "Достижение"
         verbose_name_plural = "Достижения"
+        permissions = [("review_achievement", "Проверять достижения студентов")]
         constraints = [
             models.CheckConstraint(
                 condition=~models.Q(title=""), name="achievement_title_not_empty",
